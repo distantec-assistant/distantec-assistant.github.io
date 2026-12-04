@@ -1,0 +1,49 @@
+name: Game quality
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: '3.12'
+      - name: JavaScript model and progression tests
+        shell: bash
+        run: |
+          mapfile -d '' tests < <(git ls-files -z -- '*.test.cjs' '*.test.mjs')
+          test "${#tests[@]}" -gt 0
+          node --test "${tests[@]}"
+      - name: Audio source and generated HTML checks
+        shell: bash
+        run: |
+          python3 -B tools/test_svetlana_audio.py
+          for game in bukvograd-2 maze-2 pary-2 raskraska uzory-2; do
+            python3 -B "$game/build.py" --check
+          done
+          for game in bukvograd pary tsifrograd uzory; do
+            python3 -B "$game/src/build.py"
+          done
+          git diff --exit-code -- '*.html'
+      - name: Install Chromium for game smoke tests
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/games-qa"
+          "${RUNNER_TEMP}/games-qa/bin/python" -m pip install 'playwright==1.65.3'
+          "${RUNNER_TEMP}/games-qa/bin/python" -m playwright install --with-deps chromium
+      - name: Test release bundle in desktop and touch Chromium
+        run: |
+          python3 -B tools/stage_pages.py _site
+          "${RUNNER_TEMP}/games-qa/bin/python" tools/test_catalog_browser.py --root _site

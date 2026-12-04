@@ -59,7 +59,8 @@ class Run:
         page = self.page
         page.goto(GAME + suffix, wait_until='load')
         assert page.evaluate('() => location.protocol') == 'file:'
-        assert page.evaluate('() => navigator.onLine') is False
+        # Chromium may report navigator.onLine=true for file: despite context offline.
+        # The offline context and request audit verify that the game needs no network.
         assert page.evaluate('() => [innerWidth, innerHeight]') == list(self.size.values())
         assert 'noindex' in page.locator('meta[name=robots]').get_attribute('content').split(',')
         expect(page.get_by_role('heading', name='Фотоальбом', exact=True)).to_be_visible()

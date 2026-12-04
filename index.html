@@ -22,6 +22,7 @@ h1 span{color:#e76f69}
 .card h2{font-size:22px;margin:16px 6px 6px}
 .card p{margin:0 6px 8px;color:#8f8199;font-size:15px;line-height:1.4}
 .tag{display:inline-block;margin:4px 6px 6px;padding:5px 12px;border-radius:20px;background:#d9f2e9;font-size:13px;font-weight:800;color:#4f8f78}
+.tag.recommended{background:#e8e2fa;color:#543a82}.tag.classic{background:#f5ece1;color:#755338}
 .soon{display:grid;place-items:center;min-height:200px;border:3px dashed #e8dccf;border-radius:28px;color:#b5a6b3;font-size:18px;font-weight:800;text-align:center;padding:20px}
 footer{margin-top:44px;text-align:center;color:#b5a6b3;font-size:13px}
 </style>
@@ -29,7 +30,7 @@ footer{margin-top:44px;text-align:center;color:#b5a6b3;font-size:13px}
 <body>
 <main>
 <h1>Маленькие игры <span>🎮</span></h1>
-<p class="sub">Простые игры, которые открываются прямо в браузере</p>
+<p class="sub">Простые игры, которые открываются прямо в браузере. В классических версиях проще начать, а в 2.0 есть другие задания. Прогресс в каждой версии свой.</p>
 <nav aria-label="Разделы каталога" style="margin:-12px 0 26px"><a href="/nes/" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:14px;background:#323253;color:white;text-decoration:none;font-weight:750">NES <span style="margin:0 8px;color:#a3edda">/</span> Ретро-игры →</a></nav>
 <div class="grid">
 <a class="card" href="/novogodnee-priklyuchenie/">
@@ -44,65 +45,65 @@ footer{margin-top:44px;text-align:center;color:#b5a6b3;font-size:13px}
 <p>Помоги красной машинке выехать с парковки: двигай другие машинки.</p>
 <span class="tag">243 уровня</span><span class="tag">от 4 лет</span>
 </a>
-<a class="card" href="/maze/">
-<img src="maze.webp?v=1" alt="Яркий лабиринт с героем и целью">
-<h2>Лабиринты</h2>
-<p>Проведи героя по дорожке к цели: зайчик, рыбка, ракета и другие.</p>
-<span class="tag">120 уровней</span><span class="tag">от 3 лет</span>
-</a>
 <a class="card" href="/maze-2/">
 <img src="maze-2.svg?v=1" alt="Зайчик-почтальон с письмом у развилки">
 <h2>Лабиринты 2.0</h2>
 <p>Помоги зайчику разнести почту: выбери тропинку, собери посылку и найди адресата.</p>
-<span class="tag">4 главы</span><span class="tag">24 доставки</span>
+<span class="tag">4 главы</span><span class="tag">24 доставки</span> <span class="tag recommended">Сюжет и маршруты</span>
+</a>
+<a class="card" href="/maze/">
+<img src="maze.webp?v=1" alt="Яркий лабиринт с героем и целью">
+<h2>Лабиринты</h2>
+<p>Проведи героя по дорожке к цели: зайчик, рыбка, ракета и другие.</p>
+<span class="tag">120 уровней</span><span class="tag">от 3 лет</span> <span class="tag classic">Классика</span>
 </a>
 <a class="card" href="/bukvograd/">
 <img src="bukvograd.webp?v=1" alt="Весёлая буква А, паровозик и картинки">
 <h2>Буквоград</h2>
 <p>Путешествие на паровозике по буквам: слушай, обводи, лови буквы и собирай слова.</p>
-<span class="tag">Алфавит</span><span class="tag">от 4 лет</span>
+<span class="tag">Алфавит</span><span class="tag">от 4 лет</span> <span class="tag classic">Первые буквы</span>
 </a>
 <a class="card" href="/bukvograd-2/">
 <img src="bukvograd-2.svg?v=1" alt="Карточки с домиком и усатым сомом">
 <h2>Буквоград 2.0</h2>
 <p>Ожившие слова: послушай слово, найди картинку и преврати дом в сома одной буквой.</p>
-<span class="tag">Слова</span><span class="tag">Голос Юлии</span>
+<span class="tag">Слова</span><span class="tag">Голос Юлии</span> <span class="tag recommended">Когда знакомы буквы</span>
 </a>
 <a class="card" href="/tsifrograd/">
 <img src="tsifrograd.webp?v=1" alt="Число 14 и паровозик с вагонами яблок">
 <h2>Цифроград</h2>
 <p>Паровозик везёт грузы: считаем от 1 до 10 для самых маленьких, а потом десятками до 30.</p>
-<span class="tag">Счёт 1–30</span><span class="tag">от 2 лет</span>
+<span class="tag">Счёт 1–30</span><span class="tag">от 2 лет</span> <span class="tag classic">Первые числа</span>
 </a>
 <a class="card" href="/tsifrograd-2/">
 <img src="tsifrograd-2.webp?v=1" alt="Цифроград 2.0: карта пяти станций и паровозик с друзьями">
 <h2>Цифроград 2.0</h2>
 <p>Путешествуй по 5 станциям: считай, собирай заказы, дели угощение и строй мосты.</p>
-<span class="tag">Счёт 1–30</span><span class="tag">от 4 лет</span>
+<span class="tag">Счёт 1–30</span><span class="tag">от 4 лет</span> <span class="tag recommended">Если уже считаешь до 10</span>
 </a>
 <a class="card" href="/pary/">
 <img src="pary.webp?v=1" alt="Карточки с котами, совой и жирафом">
 <h2>Найди пару</h2>
 <p>Открывай карточки и находи одинаковые: звери, фрукты, машины, а ещё буквы и картинки.</p>
-<span class="tag">Память</span><span class="tag">от 2 лет</span>
+<span class="tag">Память</span><span class="tag">от 2 лет</span> <span class="tag classic">Простые пары</span>
 </a>
 <a class="card" href="/pary-2/">
 <img src="pary-2.svg?v=1" alt="В альбоме фотографии лисёнка и пингвина и одно пустое место">
 <h2>Найди пару 2.0</h2>
 <p>Фотоальбом: найди пары, запомни снимок и угадай, кто с него исчез.</p>
-<span class="tag">Память</span><span class="tag">3 задания</span>
-</a>
-<a class="card" href="/uzory/">
-<img src="uzory.webp?v=1" alt="Паровозик с синими и зелёными вагончиками и пустым местом для следующего">
-<h2>Что дальше?</h2>
-<p>Продолжи узор: вагончики, бусы, флажки и цветы. Цвета, формы и размеры — от простого к сложному.</p>
-<span class="tag">Логика</span><span class="tag">от 2,5 лет</span>
+<span class="tag">Память</span><span class="tag">3 задания</span> <span class="tag recommended">Новый вызов</span>
 </a>
 <a class="card" href="/uzory-2/">
 <img src="uzory-2.svg?v=1" alt="На гирлянде чередуются золотые и голубые фонарики">
 <h2>Что дальше? 2.0</h2>
 <p>Праздник узоров: продолжи ряд, собери гирлянду по образцу или придумай свою.</p>
-<span class="tag">Узоры</span><span class="tag">Свободная игра</span>
+<span class="tag">Узоры</span><span class="tag">Свободная игра</span> <span class="tag recommended">Узоры и творчество</span>
+</a>
+<a class="card" href="/uzory/">
+<img src="uzory.webp?v=1" alt="Паровозик с синими и зелёными вагончиками и пустым местом для следующего">
+<h2>Что дальше?</h2>
+<p>Продолжи узор: вагончики, бусы, флажки и цветы. Цвета, формы и размеры — от простого к сложному.</p>
+<span class="tag">Логика</span><span class="tag">от 2,5 лет</span> <span class="tag classic">Простые узоры</span>
 </a>
 <a class="card" href="/raskraska/">
 <img src="raskraska.webp?v=1" alt="Воздушный шар и яркие краски на листе альбома">
