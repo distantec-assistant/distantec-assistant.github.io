@@ -5,6 +5,7 @@ from functools import partial
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 from threading import Thread
 
@@ -53,6 +54,8 @@ def attach(page, allowed):
 
 
 def chromium(pw):
+    if os.environ.get("CHROMIUM_EXECUTABLE"):
+        return os.environ["CHROMIUM_EXECUTABLE"]
     default = Path(pw.chromium.executable_path)
     if default.is_file():
         return str(default)
@@ -87,6 +90,64 @@ def colors(page, selector):
     return page.locator(selector).evaluate_all('nodes=>nodes.map(a=>a.dataset.lamp)')
 
 
+def step(page, n):
+    expect(page.locator('.stage-number')).to_contain_text(f'{n} / 6')
+
+
+def finish_new_levels(page, touch=False):
+    act(page,'#next-step',touch)
+    step(page,3)
+    geometry(page)
+    act(page,'[data-paint="red"]',touch)
+    expect(page.locator('#notice')).to_contain_text('Попробуй')
+    act(page,'[data-paint="blue"]',touch)
+    act(page,'#next-step',touch)
+    step(page,4)
+    geometry(page)
+    for lamp in ['sun','green','blue']*2:
+        act(page,f'[data-paint="{lamp}"]',touch)
+    act(page,'#check',touch)
+    act(page,'#next-step',touch)
+    step(page,5)
+    expect(page.locator('#question .piece').nth(2)).to_have_attribute('data-lamp','blank')
+    act(page,'[data-paint="sun"]',touch)
+    act(page,'#next-step',touch)
+    step(page,6)
+    geometry(page)
+    expect(page.locator('#sample')).to_have_count(0)
+    expect(page.locator('#learner button')).to_have_count(3)
+    assert colors(page,'#learner .row [data-lamp]') == ['blue','red','green','blank','blank','blank']
+    act(page,'#help',touch)
+    expect(page.locator('#learner [data-reference="true"]')).to_have_count(3)
+    for lamp in ['sun','red','green']:
+        act(page,f'[data-paint="{lamp}"]',touch)
+    act(page,'#check',touch)
+    expect(page.locator('#learner [data-slot="3"]')).to_have_attribute('aria-pressed','true')
+    act(page,'[data-paint="blue"]',touch)
+    act(page,'#check',touch)
+    expect(page.locator('#notice')).to_contain_text('Все шесть')
+    expect(page.locator('#free-after')).to_be_visible()
+
+
+def legacy_resume(browser,url):
+    with browser.new_context() as ctx:
+        page=ctx.new_page()
+        page.goto(url)
+        page.evaluate('(key)=>localStorage.setItem(key,JSON.stringify({v:1,guided:true,built:true,sound:false,block:["sun","red"]}))',KEY)
+        page.reload()
+        expect(page.locator('#progress-stamp')).to_contain_text('2 / 6')
+        expect(page.locator('#sound')).to_have_attribute('aria-pressed','false')
+        act(page,'#start-lesson')
+        step(page,3)
+        act(page,'[data-paint="blue"]')
+        page.reload()
+        act(page,'#start-lesson')
+        step(page,4)
+        act(page,'#back-home')
+        act(page,'#start-free')
+        assert colors(page,'#repeat .unit [data-lamp]') == ['sun','red']*3
+
+
 def screens(browser, url, out, viewport, *, touch=False, voice=False):
     with browser.new_context(viewport=viewport, has_touch=touch,is_mobile=touch,
                              reduced_motion='reduce' if touch else 'no-preference') as ctx:
@@ -114,6 +175,7 @@ def screens(browser, url, out, viewport, *, touch=False, voice=False):
         else:
             act(page,'#start-lesson',touch)
         mode(page,'next')
+        step(page,1)
         expect(page.locator('#question [data-lamp="blank"]')).to_have_count(1)
         act(page,'#help',touch)
         expect(page.locator('#question')).to_have_attribute('data-hint','true')
@@ -134,6 +196,7 @@ def screens(browser, url, out, viewport, *, touch=False, voice=False):
             assert page.evaluate('window.played.length') == n
         act(page,'#next-step',touch)
         mode(page,'build')
+        step(page,2)
         page.evaluate('() => window.scrollTo(0,0)')
         geometry(page,board=True)
         expect(page.locator('#learner [data-lamp="blank"]')).to_have_count(6)
@@ -160,10 +223,12 @@ def screens(browser, url, out, viewport, *, touch=False, voice=False):
         act(page,'#learner [data-slot="5"]',touch)
         act(page,'#paint-tray [data-paint="green"]',touch)
         act(page,'#check',touch)
-        expect(page.locator('#free-after')).to_be_visible()
+        expect(page.locator('#next-step')).to_be_visible()
         assert colors(page,'#learner [data-slot]') == ORIGINAL_LAMPS
         expect(page.locator('#sample [data-reference="true"]')).to_have_count(0)
         page.screenshot(path=str(out/f'{tag}-lit.png'))
+        finish_new_levels(page,touch)
+        page.screenshot(path=str(out/f'{tag}-final.png'))
         act(page,'#free-after',touch)
         mode(page,'free')
         geometry(page)
@@ -183,12 +248,15 @@ def screens(browser, url, out, viewport, *, touch=False, voice=False):
         assert page.evaluate('(ks)=>Object.fromEntries(ks.map(k=>[k,localStorage.getItem(k)]))',list(OLD)) == OLD
         raw=page.evaluate('(key) => localStorage.getItem(key)',KEY)
         saved=json.loads(raw)
-        assert saved['guided'] and saved['built'] and saved['block'] == ['green','red','green']
+        assert saved['v']==2 and saved['completed']==6 and saved['block'] == ['green','red','green']
         page.reload()
         mode(page,'home')
         if voice:
             expect(page.locator('#sound')).to_have_attribute('aria-pressed','false')
         expect(page.locator('#done-stamp')).to_be_visible()
+        act(page,'#start-lesson',touch)
+        step(page,1)
+        act(page,'#back-home',touch)
         act(page,'#start-free',touch)
         assert colors(page,'#repeat .unit [data-lamp]') == ['green','red','green']*3
         assert not errors, errors
@@ -232,7 +300,7 @@ def offline(browser, file):
             act(page,f'#paint-tray [data-paint="{lamp}"]')
         before_win=page.evaluate("window.played.filter(clip=>clip==='ph_done').length")
         act(page,'#check')
-        expect(page.locator('#free-after')).to_be_visible()
+        expect(page.locator('#next-step')).to_be_visible()
         page.wait_for_function("n=>window.played.filter(clip=>clip==='ph_done').length>n",arg=before_win)
         act(page,'#back-home')
         assert page.locator('#narrator').evaluate('a=>a.paused')
@@ -254,6 +322,7 @@ def main():
         try:
             variants=[screens(browser,url,args.out,{'width':1280,'height':900},voice=True),
                       screens(browser,url,args.out,{'width':320,'height':640},touch=True)]
+            legacy_resume(browser,url)
             decoded=offline(browser,file)
             assert sha256(file.read_bytes()).hexdigest()==sha256((APP/'index.html').read_bytes()).hexdigest()==before
             result={'result':'PASS','chrome':browser.version,'artifact_sha256':before,'full_scenarios':variants,

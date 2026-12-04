@@ -66,14 +66,37 @@ test('free block can start empty, build up to four, replace a selected lamp, and
   assert.equal(M.addFree(max,'red',4), max);
 });
 
-test('save reader rejects broken or unsupported data and makes a fresh copy', () => {
-  const clean = {v:1, guided:false, built:false, sound:true, block:[]};
-  for (const raw of [null, '{}', '{bad json', 'null', '[]','"hello"','{"v":2,"built":true}', ' '.repeat(4097)]) {
+test('six distinct levels, one correct choice and valid editable slots', () => {
+  assert.equal(M.LEVELS.length,6);
+  assert.equal(new Set(M.LEVELS.map(l=>l.id)).size,6);
+  for (const stage of M.LEVELS) {
+    assert.equal(stage.row.length,6);
+    assert.ok(stage.row.every(color=>stage.choices.includes(color)));
+    if (stage.kind==='next') {
+      assert.deepEqual(stage.choices.filter(lamp=>M.guideAnswer(lamp,stage)),[stage.row[stage.gap]]);
+    } else {
+      const draft=M.newBuild(stage);
+      assert.equal(draft.cursor,stage.fixed??0);
+      assert.deepEqual(M.checkBuild(draft,stage),{kind:'empty',index:draft.cursor});
+      const completed=stage.row.slice(draft.cursor).reduce(M.putBuild,draft);
+      assert.deepEqual(M.checkBuild(completed,stage),{kind:'done',index:null});
+    }
+  }
+});
+
+test('save v1 migrates, v2 is bounded, and malformed input starts a fresh game', () => {
+  const clean = {v:2, completed:0,sound:true,block:[]};
+  for (const raw of [null, '{}', '{bad json', 'null', '[]','"hello"','{"v":3,"completed":5}', ' '.repeat(4097)]) {
     assert.deepEqual(M.readSave(raw), clean);
   }
-  const valid = JSON.stringify({v:1, guided:true, built:'yes', sound:false, block:['sun',null,'green','bad','blue'], unknown:42});
-  assert.deepEqual(M.readSave(valid), {...clean, guided:true,sound:false,block:['sun','green']});
-  const first = M.readSave(valid);
+  const old = JSON.stringify({v:1, guided:true, built:false, sound:false, block:['sun',null,'green','bad','blue']});
+  assert.deepEqual(M.readSave(old), {...clean, completed:1,sound:false,block:['sun','green','blue']});
+  assert.equal(M.readSave('{"v":1,"built":true}').completed,2);
+  assert.equal(M.readSave('{"v":2,"completed":6}').completed,6);
+  assert.equal(M.readSave('{"v":2,"completed":999}').completed,6);
+  assert.equal(M.readSave('{"v":2,"completed":-5}').completed,0);
+  assert.equal(M.readSave('{"v":2,"completed":"4"}').completed,0);
+  const first = M.readSave(old);
   first.block.pop();
-  assert.deepEqual(M.readSave(valid).block, ['sun','green']);
+  assert.equal(M.readSave(old).block.length,3);
 });
