@@ -11,7 +11,6 @@ ORIGINAL = ROOT.parent / 'uzory'
 FINAL = ROOT / 'index.html'
 REUSE = {
     'ph_what':'Что д+альше?',
-    'ph_intro':'Продолж+и уз+ор!',
     'ph_hint':'Смотр+и, уз+ор повтор+яется!',
     'ph_again':'Попр+обуй ещ+ё!',
     'ph_done':'Ур+а! Всё получ+илось!',
@@ -20,11 +19,19 @@ REUSE = {
 
 def render():
     manifest = json.loads((ORIGINAL/'src/clips.json').read_text(encoding='utf-8'))
+    local = json.loads((SOURCE/'voice-overrides.json').read_text(encoding='utf-8'))
+    if set(local) != {'ph_intro'}:
+        raise ValueError('Expected only the approved local introduction')
     bank = {}
-    for clip, text in REUSE.items():
-        if manifest.get(clip) != text:
-            raise ValueError(f'Original text changed: {clip}')
-        raw = (ORIGINAL/'audio'/f'{clip}.mp3').read_bytes()
+    for clip in ('ph_what','ph_intro','ph_hint','ph_again','ph_done'):
+        if clip in local:
+            raw = (ROOT/'audio'/f'{clip}.mp3').read_bytes()
+            if sha256(raw).hexdigest() != local[clip]['sha256']:
+                raise ValueError(f'Local recording hash mismatch: {clip}')
+        else:
+            if manifest.get(clip) != REUSE[clip]:
+                raise ValueError(f'Original text changed: {clip}')
+            raw = (ORIGINAL/'audio'/f'{clip}.mp3').read_bytes()
         if len(raw)<64 or (raw[:3]!=b'ID3' and (raw[0]!=255 or raw[1]&224!=224)):
             raise ValueError(f'Invalid MP3 header: {clip}')
         bank[clip] = 'data:audio/mpeg;base64,'+b64encode(raw).decode('ascii')

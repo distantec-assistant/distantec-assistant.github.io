@@ -1,0 +1,14 @@
+{
+  "ph_intro": {
+    "text": "Собери гирлянду по образцу.",
+    "speechkit_text": "Собер+и гирл+янду по образц+у.",
+    "provider": "Yandex SpeechKit v3",
+    "voice": "julia",
+    "role": "neutral",
+    "speed": 1.0,
+    "format": "MP3",
+    "normalization": "LUFS",
+    "trim": "none",
+    "sha256": "352e12dd01b8208571d95590c0522f0c973373add277daf9db613c5d72b57a8f"
+  }
+}
