@@ -11,6 +11,13 @@
   let usableStorage = true;
   let saved = M.readSave(read());
   let screen = 'home', nextCorrect = false, lit = false, hint = false;
+  let stageIndex = 0;
+  const stage = () => M.LEVELS[stageIndex];
+  const last = () => stageIndex === M.LEVELS.length-1;
+  const label = () => (stageIndex+1)+' / '+M.LEVELS.length+' · '+stage().tag;
+  function recordWin() {
+    if (saved.completed < stageIndex+1) { saved.completed = stageIndex+1; save(); }
+  }
   let build = M.newBuild(), freeSelected = null;
   let notice = '', tone = '';
 
@@ -54,8 +61,8 @@
     return `<section class="hero-card" aria-labelledby="screen-title">
       <div class="hero-text"><span class="kicker">${A.icon('star')} Вечер со светлячком</span>
         <h2 id="screen-title" tabindex="-1">Зажжём огоньки!</h2><p>Продолжи узор, собери гирлянду по образцу, а потом придумай свою.</p>
-        <div class="actions">${action('start-lesson','Играть','play')}${action('start-free','Моя гирлянда','star','secondary')}</div>
-        ${saved.built?'<p id="done-stamp">✓ Праздник уже зажигался</p>':''}
+        <div class="actions">${action('start-lesson',saved.completed===M.LEVELS.length?'Играть снова':saved.completed?'Продолжить':'Играть','play')}${action('start-free','Моя гирлянда','star','secondary')}</div>
+        ${saved.completed===M.LEVELS.length?'<p id="done-stamp">✓ Все шесть уровней пройдены</p>':saved.completed?'<p id="progress-stamp">Пройдено: '+saved.completed+' / '+M.LEVELS.length+'</p>':''}
       </div>
       <div class="hero-art" aria-hidden="true">${A.hills()}<div class="hero-lights">${lamps}</div>${A.hero()}</div>
     </section>`;
@@ -79,18 +86,19 @@
   }
   function text() { return `<p id="notice" class="notice" data-tone="${tone}" role="status">${notice}</p>`; }
   function nextPage() {
-    const row = nextCorrect ? M.GUIDE_ROW : [...M.GUIDE_ROW.slice(0,-1),null];
-    return `<section class="play-card">${heading('Что дальше?','1 / 2 · Продолжи узор',!nextCorrect)}
-      ${board('question','Какой фонарик дальше?',row.map(piece).join(''),{light:nextCorrect,highlight:hint})}
-      ${text()}<div class="control-bar">${nextCorrect?action('next-step','Дальше','arrow'):tray(['sun','blue'])}</div>
+    const row = stage().row.map((lamp,i)=>nextCorrect||i!==stage().gap?lamp:null);
+    return `<section class="play-card">${heading(stage().title,label(),!nextCorrect)}
+      ${board('question','Какого фонарика не хватает?',row.map(lamp=>piece(lamp)).join(''),{light:nextCorrect,highlight:hint})}
+      ${text()}<div class="control-bar">${nextCorrect?action('next-step','Дальше','arrow'):tray(stage().choices)}</div>
     </section>`;
   }
   function buildPage() {
-    const sample = M.BUILD_ROW.map((lamp,i) => piece(lamp,!lit&&i===build.cursor)).join('');
-    return `<section class="play-card">${heading('Собери гирлянду','2 / 2 · Собери по образцу',!lit)}
-      <div class="boards">${board('sample','Образец',sample,{highlight:hint})}
-      ${board('learner','Твоя гирлянда',build.cells.map((lamp,i)=>slot(lamp,i,i===build.cursor,'build')).join(''),{light:lit,editor:true})}</div>
-      ${text()}<div class="control-bar">${lit?action('free-after','Моя гирлянда','star'):tray(['red','green'])+action('check','Проверить','check')}</div>
+    const fixed = stage().fixed??0;
+    const sample = stage().row.map((lamp,i) => piece(lamp,!lit&&i===build.cursor)).join('');
+    return `<section class="play-card">${heading(stage().title,label(),!lit)}
+      <div class="boards">${fixed?'':board('sample','Образец',sample,{highlight:hint})}
+      ${board('learner','Твоя гирлянда',build.cells.map((lamp,i)=>i<fixed?piece(lamp,hint):slot(lamp,i,i===build.cursor,'build')).join(''),{light:lit,editor:true})}</div>
+      ${text()}<div class="control-bar">${lit?(last()?action('free-after','Моя гирлянда','star'):action('next-step','Дальше','arrow')):tray(stage().choices)+action('check','Проверить','check')}</div>
     </section>`;
   }
   function freePage() {
@@ -128,16 +136,22 @@
     freeSelected = null;
     enter('free','Нажимай фонарики и смотри, как повторяется твой кусочек.');
   }
+  function enterStage(index) {
+    stageIndex=index; nextCorrect=false; lit=false; build=M.newBuild(stage());
+    if (stage().kind==='next') enter('next','Выбери фонарик, которого не хватает.','ph_what');
+    else if (stage().fixed) enter('build','Повтори первые три фонарика в пустых местах.','ph_hint');
+    else enter('build','Нажимай на фонарики, чтобы поставить их в нижний ряд.','ph_intro');
+  }
   function paint(lamp) {
     if (!M.COLORS.includes(lamp)) return;
     if (screen==='next' && !nextCorrect) {
-      if (!M.guideAnswer(lamp)) {
+      if (!M.guideAnswer(lamp,stage())) {
         hint = true;
         mark('Попробуй ещё. Посмотри, как огоньки чередуются.','hint');
         render(); speak('ph_again'); return;
       }
       nextCorrect = true; hint = false;
-      if (!saved.guided) { saved.guided = true; save(); }
+      recordWin();
       mark('Верно! Узор продолжился.','good');
       render('next-step'); speak('ph_done');
     } else if (screen==='build' && !lit) {
@@ -159,21 +173,21 @@
   }
   function check() {
     if (screen!=='build' || lit) return;
-    const result = M.checkBuild(build);
+    const result = M.checkBuild(build,stage());
     if (result.kind==='done') {
       lit = true;
-      if (!saved.built) { saved.built=true; save(); }
+      recordWin();
       build = {...build,cursor:null};
-      mark('Огоньки зажглись! Можно их поменять или собрать свой узор.','good');
-      render('free-after'); speak('ph_done'); return;
+      mark(last()?'Праздник зажёгся! Все шесть уровней пройдены.':'Огоньки зажглись! Готово, можно идти дальше.','good');
+      render(last()?'free-after':'next-step'); speak('ph_done'); return;
     }
     build = M.selectBuild(build,result.index);
-    mark(result.kind==='empty'?'Здесь пока пусто. Поставь фонарик.':'Поменяй отмеченный фонарик — посмотри на образец.','hint');
+    mark(result.kind==='empty'?'Здесь пока пусто. Поставь фонарик.':(stage().fixed?'Поменяй отмеченный фонарик: сравни с первым кусочком.':'Поменяй отмеченный фонарик — посмотри на образец.'),'hint');
     render(); speak('ph_again');
   }
   function help() {
     hint = !hint;
-    mark(screen==='next'?'Посмотри на пары: один огонёк, потом другой.':screen==='build'?'Смотри на верхний ряд. Внизу нужны такие же фонарики.':'Делай кусочек из одного, двух, трёх или четырёх фонариков.','hint');
+    mark(screen==='next'?stage().help:screen==='build'?(stage().fixed?'Слева готовый кусочек. Повтори его справа, в том же порядке.':'Смотри на верхний ряд. Внизу нужны такие же фонарики.'):'Делай кусочек из одного, двух, трёх или четырёх фонариков.','hint');
     render();
     if (hint && screen !== 'free') speak('ph_hint');
   }
@@ -182,18 +196,16 @@
     if (!button || button.disabled) return;
     switch(button.dataset.act) {
       case 'start-lesson':
-        nextCorrect=false; enter('next','Выбери фонарик, которого не хватает.','ph_what'); break;
+        enterStage(saved.completed===M.LEVELS.length?0:saved.completed); break;
       case 'next-step':
-        if (screen==='next' && nextCorrect) {
-          build=M.newBuild(); lit=false;
-          enter('build','Нажимай на фонарики, чтобы поставить их в нижний ряд.','ph_intro');
-        }
+        if (!last() && ((screen==='next' && nextCorrect) || (screen==='build' && lit))) enterStage(stageIndex+1);
         break;
       case 'start-free': case 'free-after': enterFree(); break;
       case 'help': help(); break;
       case 'paint': paint(button.dataset.paint); break;
       case 'check': check(); break;
       case 'build-slot':
+        if (screen!=='build' || Number(button.dataset.slot)<(stage().fixed??0)) break;
         lit=false; build=M.selectBuild(build,Number(button.dataset.slot));
         mark('Выбери фонарик для отмеченного места.'); render(); break;
       case 'free-slot':
@@ -210,7 +222,7 @@
     saved.sound=!saved.sound; save(); soundButton();
     if (!saved.sound) stopVoice();
     else if (screen==='next'&&!nextCorrect) speak('ph_what');
-    else if (screen==='build'&&!lit) speak('ph_intro');
+    else if (screen==='build'&&!lit) speak(stage().fixed?'ph_hint':'ph_intro');
   });
   soundButton(); render();
 })();
